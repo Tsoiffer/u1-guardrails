@@ -1,0 +1,37 @@
+# Vigía de la U1: modelo de fallas de Obico (ml_api, AGPL-3.0, CPU) + vigia.py. Ver README.
+name: u1-vigia
+
+services:
+  ml_api:
+    build:
+      context: https://github.com/TheSpaghettiDetective/obico-server.git#6f938964c63892df2b6d5b68d99ea783fc1a7c78:ml_api
+      dockerfile: Containerfile.cpu
+    image: u1-vigia-ml-api:6f93896
+    container_name: u1-vigia-ml-api
+    restart: unless-stopped
+    environment:
+      ML_API_TOKEN: ${ML_API_TOKEN}
+    mem_limit: 2g
+
+  vigia:
+    build: .                 # python:3.13-alpine + Pillow (detector de primeras capas)
+    image: u1-vigia:2
+    container_name: u1-vigia
+    restart: unless-stopped
+    command: python -u /app/vigia.py
+    env_file: .env
+    environment:
+      TZ: ${TZ:-UTC}
+      MOONRAKER_URL: ${MOONRAKER_URL}
+      ML_API_URL: http://u1-vigia-ml-api:3333
+      NTFY_URL: ${NTFY_URL}
+      URL_PROPIA: http://u1-vigia:8080
+      URL_PUBLICA: ${URL_PUBLICA:-http://localhost:8080}
+    volumes:
+      - ./vigia.py:/app/vigia.py:ro
+      - ./referencias:/app/referencias:ro
+      - ./datos:/data
+    ports:
+      - "8080:8080"   # fotos y puntajes: solo red local
+    depends_on:
+      - ml_api

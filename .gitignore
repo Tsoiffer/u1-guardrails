@@ -1,0 +1,5 @@
+__pycache__/
+*.pyc
+.env
+datos/
+queue_watch.json
